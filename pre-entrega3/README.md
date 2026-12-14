@@ -30,7 +30,7 @@ Por defecto, el servidor utiliza el puerto `3000` y queda disponible en
 Se puede crear un archivo `.env` en la raíz del proyecto:
 
 ```env
-PORT=8080
+PORT= //puerto
 ```
 
 El archivo `.env` es local y no debe subirse al repositorio.
@@ -96,8 +96,8 @@ recurso responden `400`.
 
 ```json
 {
-  "clientName": "Ana Pérez",
-  "clientEmail": "ana@example.com",
+  "clientName": "Facu Lopez",
+  "clientEmail": "faculm@example.com",
   "date": "2026-12-20",
   "time": "14:30"
 }
