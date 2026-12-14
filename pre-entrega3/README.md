@@ -1,7 +1,8 @@
 # API de servicios y reservas
 
-API REST desarrollada con Node.js y Express. Los servicios y las reservas se
-persisten en archivos JSON dentro de `src/data/`.
+API REST desarrollada con Node.js y Express para un sistema de turnos y
+reservas. Gestiona los recursos **servicios** y **reservas**, que se persisten
+en archivos JSON dentro de `src/data/`.
 
 ## Requisitos
 
@@ -15,23 +16,36 @@ npm install
 npm start
 ```
 
-El servidor utiliza el puerto definido en `PORT`. Si no se configura, escucha
-en `http://localhost:3000`. El entorno actual puede usar otro puerto, por
-ejemplo `8080`. Para desarrollo, ejecutar `npm run dev`.
+Para desarrollo, con reinicio automático al detectar cambios:
 
-## Endpoints
+```bash
+npm run dev
+```
 
-### Servicios
+Por defecto, el servidor utiliza el puerto `3000` y queda disponible en
+`http://localhost:3000`. Se puede cambiar con la variable de entorno `PORT`.
 
-- `GET /api/services`: lista los servicios. Admite filtros opcionales por
-  `category` y `available`.
-- `GET /api/services/:sid`: obtiene un servicio por id.
-- `POST /api/services`: crea un servicio; el id se genera automáticamente.
-- `PUT /api/services/:sid`: actualiza parcialmente un servicio; el id no se
-  puede modificar.
-- `DELETE /api/services/:sid`: elimina un servicio.
+## Variables de entorno
 
-Ejemplos de filtros:
+Se puede crear un archivo `.env` en la raíz del proyecto:
+
+```env
+PORT=8080
+```
+
+El archivo `.env` es local y no debe subirse al repositorio.
+
+## Servicios
+
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| `GET` | `/api/services` | Lista los servicios. Admite filtros opcionales por `category` y `available`. |
+| `GET` | `/api/services/:sid` | Obtiene un servicio por id. |
+| `POST` | `/api/services` | Crea un servicio. |
+| `PUT` | `/api/services/:sid` | Actualiza parcialmente un servicio. |
+| `DELETE` | `/api/services/:sid` | Elimina un servicio. |
+
+### Filtros
 
 ```text
 GET /api/services
@@ -40,11 +54,10 @@ GET /api/services?available=true
 GET /api/services?category=Spa&available=false
 ```
 
-Las respuestas exitosas usan `"status": "Ok"` y las respuestas con error usan
-`"status": "NotOk"`. Si `available` recibe un valor distinto de `true` o
-`false`, responde con estado HTTP `400`.
+El filtro `available` solo acepta `true` o `false`. Si recibe otro valor,
+responde `400`.
 
-Ejemplo de cuerpo para crear un servicio:
+### Cuerpo para crear un servicio
 
 ```json
 {
@@ -57,19 +70,29 @@ Ejemplo de cuerpo para crear un servicio:
 }
 ```
 
-`duration` debe ser un entero positivo, `price` un número mayor o igual a cero,
-`available` un booleano y los campos de texto no pueden estar vacíos.
+| Campo | Regla |
+| ----- | ----- |
+| `name` | Texto no vacío. |
+| `description` | Texto no vacío. |
+| `duration` | Entero positivo (minutos). |
+| `price` | Número mayor o igual a cero. |
+| `category` | Texto no vacío. |
+| `available` | Booleano (`true` o `false`). |
 
-### Reservas
+El `id` se genera automáticamente. Los campos que no están permitidos en el
+recurso responden `400`.
 
-- `POST /api/bookings`: crea una reserva sin servicios asociados.
-- `GET /api/bookings`: lista todas las reservas.
-- `GET /api/bookings/:bid`: obtiene una reserva por id.
-- `DELETE /api/bookings/:bid`: elimina una reserva.
-- `POST /api/bookings/:bid/services/:sid`: asocia un servicio existente a una
-  reserva existente.
+## Reservas
 
-Ejemplo de cuerpo para crear una reserva:
+| Método | Ruta | Descripción |
+| ------ | ---- | ----------- |
+| `POST` | `/api/bookings` | Crea una reserva sin servicios asociados. |
+| `GET` | `/api/bookings` | Lista todas las reservas. |
+| `GET` | `/api/bookings/:bid` | Obtiene una reserva por id. |
+| `DELETE` | `/api/bookings/:bid` | Elimina una reserva. |
+| `POST` | `/api/bookings/:bid/services/:sid` | Asocia un servicio existente a una reserva existente. |
+
+### Cuerpo para crear una reserva
 
 ```json
 {
@@ -80,18 +103,87 @@ Ejemplo de cuerpo para crear una reserva:
 }
 ```
 
-Una reserva nueva tiene estado `pending` y `services: []`. Los servicios se
-guardan como referencias `{ "service": 1, "quantity": 1 }`; al asociar de nuevo
-el mismo servicio, aumenta su cantidad.
+| Campo | Regla |
+| ----- | ----- |
+| `clientName` | Texto no vacío. |
+| `clientEmail` | Correo electrónico válido. |
+| `date` | Fecha válida con formato `YYYY-MM-DD`. |
+| `time` | Hora válida con formato `HH:mm`. |
 
-Al crear una reserva, `clientName`, `clientEmail`, `date` y `time` son
-obligatorios. La fecha debe usar `YYYY-MM-DD` y la hora `HH:mm`. La propiedad
-`services` se inicializa vacía; los servicios se agregan mediante el endpoint
-de asociación.
+No se envían `id`, `status` ni `services` al crear una reserva. Una reserva
+nueva se inicia con estado `pending` y `services: []`.
+
+### Estructura de una reserva
+
+```json
+{
+  "id": 1,
+  "clientName": "Ana Pérez",
+  "clientEmail": "ana@example.com",
+  "date": "2026-12-20",
+  "time": "14:30",
+  "status": "pending",
+  "services": [
+    {
+      "service": 1,
+      "quantity": 1
+    }
+  ]
+}
+```
+
+Los servicios se agregan con:
+
+```text
+POST /api/bookings/1/services/1
+```
+
+Se guardan como referencias `{ "service": id, "quantity": n }`. Si se asocia
+otra vez el mismo servicio, aumenta su `quantity` en lugar de duplicarlo.
+
+## Respuestas
+
+Las respuestas exitosas usan `"status": "Ok"` y las respuestas con error usan
+`"status": "NotOk"`.
+
+Ejemplo de respuesta exitosa:
+
+```json
+{
+  "status": "Ok",
+  "payload": {
+    "id": 1,
+    "name": "Corte clásico",
+    "description": "Corte de cabello tradicional",
+    "duration": 30,
+    "price": 10000,
+    "category": "Peluquería",
+    "available": true
+  }
+}
+```
+
+Ejemplo de respuesta con error:
+
+```json
+{
+  "status": "NotOk",
+  "message": "Servicio no encontrado"
+}
+```
+
+| Código | Cuándo |
+| ------ | ------ |
+| `200` | Consulta, actualización, eliminación o asociación exitosa. |
+| `201` | Recurso creado. |
+| `400` | Datos faltantes o inválidos, id inválido o filtro `available` inválido. |
+| `404` | El servicio o la reserva no existe. |
+| `500` | Error inesperado del servidor. |
 
 ## Persistencia
 
 Los datos iniciales están en `src/data/services.json` y
 `src/data/bookings.json`. Las operaciones de escritura actualizan esos archivos,
-por lo que los datos permanecen después de reiniciar el servidor. No subir
-`node_modules` ni archivos `.env` al repositorio.
+por lo que los datos permanecen al reiniciar el servidor.
+
+No subir `node_modules` ni archivos `.env` al repositorio.
