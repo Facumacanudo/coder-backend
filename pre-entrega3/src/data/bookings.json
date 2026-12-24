@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "clientName": "Juan Perez",
+    "clientEmail": "juan@email.com",
+    "date": "2026-11-10",
+    "time": "14:30",
+    "status": "pending",
+    "services": []
+  }
+]
